@@ -37,3 +37,23 @@ src/config.py keeps all settings in one place. src/data.py builds the long table
 5. labels each row train, val, cal or test
 
 Result: 2,258,036 rows for 1,437 products; 40,236 rows (1,437 x 28) in each of val, cal and test; 40.9% of days have zero sales.
+
+## Exploring the data (training period only)
+02_explore.ipynb looks at the training period only, so nothing from the test period shapes our choices.
+
+1. Weekly rhythm (store total, March 2014 onwards, 1.00 = an average day):
+   - Sunday 1.22 and Saturday 1.13, the busiest days
+   - Monday 1.01, Tuesday 0.93, Wednesday 0.90, Thursday 0.88 (the low point), Friday 0.93
+   - Weekday will be a key feature.
+
+2. SNAP days and events:
+   - SNAP days lift food sales by 11.9%.
+   - Event days compared with normal days: Sporting 1.09, Cultural 1.05, Religious 0.98, National 0.88.
+   - National holidays pull sales down because the store is closed on Christmas.
+   - SNAP and events are known in advance, so the models can use them as known-future inputs.
+
+3. Demand types (Syntetos-Boylan, last 365 training days):
+   - intermittent 53%, lumpy 22%, smooth 20%, erratic 6%
+   - ADI = average days between sales; CV² = how much the size of each sale varies. Cut-offs: ADI 1.32, CV² 0.49.
+   - Smooth sells most days in similar amounts; erratic sells most days in very different amounts; intermittent sells now and then in similar amounts; lumpy sells now and then in very different amounts.
+   - Three in four products sell irregularly, so an overall average would hide where models fail. We will compare models by demand type. The classes are saved to data/processed/segments.csv.
