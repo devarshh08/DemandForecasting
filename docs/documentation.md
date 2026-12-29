@@ -86,3 +86,11 @@ Validation scores: MAE 1.66, RMSSE 0.742, pinball 0.579 (seasonal naive: 0.766, 
 
 Coverage is above 90% because the low end of most ranges is 0 and sales cannot go below it, so almost all misses are at the top.
 
+## PatchTST
+src/patchtst.py is a small transformer (1.1 million parameters) trained on a Google Colab GPU. It reads the last 112 days of one product's sales, scales them by that product's own average and spread, cuts them into 13 overlapping patches of 16 days, and uses a 3-layer transformer encoder to compare the patches. It predicts 28 days x 11 quantiles in one go. It sees only past sales: no prices, SNAP days or events.
+
+Training uses random windows from the last three training years, pinball loss, and early stopping on validation. Two seeds.
+
+Validation scores (seed 0 / seed 1): MAE 1.667 / 1.654, RMSSE 0.739 / 0.735, pinball 0.580 / 0.579, coverage 93.2% / 90.2%, width 6.92 / 6.63.
+
+Reading: it ties with LightGBM (pinball 0.579 / 0.580). The gap between the models is no bigger than the gap between seeds. By demand type, LightGBM is better on intermittent products (0.395 vs 0.406) and PatchTST is slightly better on smooth, erratic and lumpy ones. PatchTST's coverage changes more between seeds.
