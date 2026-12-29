@@ -57,3 +57,13 @@ Result: 2,258,036 rows for 1,437 products; 40,236 rows (1,437 x 28) in each of v
    - ADI = average days between sales; CV² = how much the size of each sale varies. Cut-offs: ADI 1.32, CV² 0.49.
    - Smooth sells most days in similar amounts; erratic sells most days in very different amounts; intermittent sells now and then in similar amounts; lumpy sells now and then in very different amounts.
    - Three in four products sell irregularly, so an overall average would hide where models fail. We will compare models by demand type. The classes are saved to data/processed/segments.csv.
+
+## Metrics and tests
+src/metrics.py holds the scoring code, written before any model so that every model is judged in the same way.
+- MAE: average miss of the median forecast, in units
+- RMSSE: each product's error divided by its normal day-to-day movement in training, then averaged over products, so big sellers don't dominate
+- Pinball loss: quality of all 11 quantiles together. For the 90th percentile, forecasting too low costs 9 times more than forecasting too high
+- Coverage: share of real sales inside the 5th-95th percentile range (target: 90%)
+- Width: average size of that range. Read it with coverage, because a very wide range always covers
+
+tests/test_split_and_metrics.py has 7 tests: the split blocks are 28 days each and in time order, and each metric matches an answer worked out by hand. Run with: python -m pytest
