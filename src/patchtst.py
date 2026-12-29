@@ -92,4 +92,59 @@ def train(sales, windows, seed):
     torch.manual_seed(seed)
     model = PatchTST().to(DEVICE)
     optimiser = torch.optim.AdamW(model.parameters(), lr=LEARNING_RATE, weight_decay=0.01)
-    schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optimiser,
+    schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optimiser, MAX_EPOCHS * STEPS_PER_EPOCH)
+    past = torch.arange(-CONTEXT, 0, device=DEVICE)
+    ahead = torch.arange(0, config.HORIZON, device=DEVICE)
+    val_y = sales[:, config.TRAIN_END:config.VAL_END]
+
+    best, best_state, waited = float("inf"), None, 0
+    for epoch in range(1, MAX_EPOCHS + 1):
+        model.train()
+        total = 0.0
+        for _ in range(STEPS_PER_EPOCH):
+            pick = windows[torch.randint(len(windows), (BATCH,), device=DEVICE)]
+            item, origin = pick[:, :1], pick[:, 1:]
+            loss = pinball_loss(sales[item, origin + ahead], model(sales[item, origin + past]))
+            optimiser.zero_grad()
+            loss.backward()
+            nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            optimiser.step()
+            schedule.step()
+            total += loss.item()
+        val = pinball_loss(val_y, predict(model, sales, config.TRAIN_END)).item()
+        print(f"  seed {seed}  epoch {epoch:<2}  train {total / STEPS_PER_EPOCH:.3f}  val {val:.4f}", flush=True)
+        if val < best:
+            best, best_state, waited = val, copy.deepcopy(model.state_dict()), 0
+        else:
+            waited += 1
+            if waited == PATIENCE:                                       # early stopping
+                break
+    model.load_state_dict(best_state)
+    return model
+
+
+def to_table(model, sales, items, df):
+    parts = []
+    for origin in ORIGINS.values():
+        q = predict(model, sales, origin).cpu().numpy()
+        index = pd.MultiIndex.from_product([items, range(origin + 1, origin + config.HORIZON + 1)],
+                                           names=["item_id", "d"])
+        parts.append(pd.DataFrame(q.reshape(-1, len(Q_COLS)), index=index, columns=Q_COLS))
+    table = pd.concat(parts).reset_index()
+    return table.merge(df[["item_id", "d", "split", "sales"]], on=["item_id", "d"])
+
+
+if __name__ == "__main__":
+    print("device:", DEVICE)
+    df, items, sales, launch = load_sales()
+    windows, scales = training_windows(launch), training_scales(df)
+    print(f"training windows: {len(windows):,}   "
+          f"parameters: {sum(p.numel() for p in PatchTST().parameters()):,}")
+    for seed in config.SEEDS:
+        start = time.time()
+        model = train(sales, windows, seed)
+        forecast = to_table(model, sales, items, df)
+        save_forecast(forecast, "patchtst", seed)
+        scores = score_split(forecast, scales, "val")
+        print(f"seed {seed} validation ({time.time() - start:.0f}s):",
+              {k: round(v, 3) for k, v in scores.items()})
