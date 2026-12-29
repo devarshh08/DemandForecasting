@@ -119,3 +119,19 @@ Why LightGBM falls behind: its newest sales are 28 days old, while the others se
 Coverage on test is not yet honest: Chronos-3 with covariates 96.7% (too wide), Chronos-2 with covariates 85.6% (too narrow). Step 9 corrects this.
 
 Limits: one test month, and possible overlap between M5 and Chronos' pretraining data.
+
+## Conformal calibration
+src/calibrate.py checks whether the ranges are honest and corrects them. On the calibration block it measures how far off each quantile was, separately for each demand type, then shifts the test forecasts by that amount. The method was chosen without looking at the test set. tests/test_calibrate.py proves that it repairs a range that is far too narrow.
+
+Test coverage before and after (target 90%):
+- Chronos-2: 87.8% to 89.5%
+- Chronos-2 with covariates: 85.6% to 88.9%
+- PatchTST: 91.9%, no change
+- Seasonal naive: 91.6% to 91.5%
+- LightGBM: 94.8% to 94.7%
+- Chronos-3: 96.3%, no change
+- Chronos-3 with covariates: 96.7%, no change
+
+Pinball loss barely changes, so accuracy is not harmed.
+
+Why some models stay above 90%: the low end of most ranges is 0 and sales cannot go below 0, so almost nothing can miss on that side. What matters is the share above the range (target 5%): LightGBM 4.9%, PatchTST 5.2%, Chronos-2 with covariates 5.2%. Chronos-3 (3.0% to 3.4%) predicts only whole numbers, so its ranges can only move in whole units.
