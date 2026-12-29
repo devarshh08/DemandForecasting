@@ -67,3 +67,22 @@ src/metrics.py holds the scoring code, written before any model so that every mo
 - Width: average size of that range. Read it with coverage, because a very wide range always covers
 
 tests/test_split_and_metrics.py has 7 tests: the split blocks are 28 days each and in time order, and each metric matches an answer worked out by hand. Run with: python -m pytest
+
+## Seasonal naive baseline
+src/seasonal_naive.py copies the last known week four times to forecast 28 days. The range comes from each product's own errors over the past year when copying sales that are 7, 14, 21 or 28 days old. Negative values are clipped to 0.
+
+Each block (validation, calibration, test) is forecast using only the days before it. src/evaluate.py saves every model's forecasts in the same format and scores them.
+
+Validation scores: MAE 2.159, RMSSE 0.941, pinball 0.766, coverage 91.3%, width 7.34. Coverage is close to 90%, but the ranges are wide. Pinball 0.766 is the main number to beat.
+
+Problem found: FOODS_3_595 had only 16 days of history, so it had no errors at 21 and 28 days. We reuse its shorter-gap errors.
+
+## LightGBM
+src/features.py builds the clues: sales 28 to 56 days ago, averages over 7, 28 and 91 days, how much sales move, share of zero days, weekday, day of month, month, SNAP, events and price. Every sales feature is at least 28 days old. tests/test_features.py proves that changing future sales changes no feature.
+
+src/lightgbm_model.py trains one model per quantile (11) with 2 seeds, on the last two training years, without Christmas closures. Early stopping on validation picks the number of trees.
+
+Validation scores: MAE 1.66, RMSSE 0.742, pinball 0.579 (seasonal naive: 0.766, so about 24% better), coverage 94%. The two seeds differ by only 0.001 in pinball, so the improvement is real.
+
+Coverage is above 90% because the low end of most ranges is 0 and sales cannot go below it, so almost all misses are at the top.
+
