@@ -135,3 +135,21 @@ Test coverage before and after (target 90%):
 Pinball loss barely changes, so accuracy is not harmed.
 
 Why some models stay above 90%: the low end of most ranges is 0 and sales cannot go below 0, so almost nothing can miss on that side. What matters is the share above the range (target 5%): LightGBM 4.9%, PatchTST 5.2%, Chronos-2 with covariates 5.2%. Chronos-3 (3.0% to 3.4%) predicts only whole numbers, so its ranges can only move in whole units.
+
+## Inventory cost
+src/inventory.py turns each calibrated forecast into a daily order and works out what it would have cost. Assumptions: a missed sale costs 40% of the price, a leftover unit costs 10%. The newsvendor rule says to order the quantile 0.40 / (0.40 + 0.10) = 0.80. Orders are rounded to whole units.
+
+Cost over the 28 test days (saving vs seasonal naive):
+- Chronos-3 with covariates: $38,314 (17.0%)
+- Chronos-3: $39,074 (15.3%)
+- PatchTST: $39,233 (15.0%)
+- Chronos-2 with covariates: $39,360 (14.7%)
+- Chronos-2: $39,478 (14.5%)
+- LightGBM: $40,155 (13.0%)
+- Seasonal naive: $46,155
+
+Main finding: ordering the 80th percentile instead of the median saves 25-28% for every model that beats the baseline. Moving from LightGBM to the best model saves 4.6%. Using the forecast well matters more than choosing between good models.
+
+Chronos-3 with covariates is also cheapest when the shortage-to-holding cost ratio is 1:1 or 9:1. It is the only model clearly cheaper than LightGBM (95% interval: 1.6% to 7.3%).
+
+Limits: the costs are assumed, no stock is carried over between days, and sales can be lower than true demand when a product ran out.
