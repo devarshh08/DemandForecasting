@@ -94,3 +94,28 @@ Training uses random windows from the last three training years, pinball loss, a
 Validation scores (seed 0 / seed 1): MAE 1.667 / 1.654, RMSSE 0.739 / 0.735, pinball 0.580 / 0.579, coverage 93.2% / 90.2%, width 6.92 / 6.63.
 
 Reading: it ties with LightGBM (pinball 0.579 / 0.580). The gap between the models is no bigger than the gap between seeds. By demand type, LightGBM is better on intermittent products (0.395 vs 0.406) and PatchTST is slightly better on smooth, erratic and lumpy ones. PatchTST's coverage changes more between seeds.
+
+## Chronos (zero-shot)
+src/chronos_model.py uses Amazon's pretrained Chronos models with no training on our data. It reads up to 1,024 days of each product's history. Each model runs twice: sales only, then with price, SNAP and event type, which are known in advance. We ran Chronos-2 and the newer Chronos-3 (base) on Colab.
+
+Validation pinball: Chronos-3 with covariates 0.551, Chronos-3 0.568, Chronos-2 with covariates 0.570, Chronos-2 0.580 (LightGBM and PatchTST: 0.580).
+
+Caveat: M5 is public, so these models may have seen it during pretraining.
+
+## Comparing all models
+src/compare.py scores every model on the same rows, averages over seeds, splits the results by demand type, and checks each gap against LightGBM by redrawing the products 2,000 times (bootstrap). The test set was opened here for the first time, and no model is changed after this.
+
+Test pinball (gap vs LightGBM):
+- Chronos-3 with covariates 0.528 (-6.7%)
+- Chronos-3 0.540 (-4.6%)
+- PatchTST 0.548 (-3.2%)
+- Chronos-2 with covariates 0.550 (-2.8%)
+- Chronos-2 0.554 (-2.1%, not clearly real)
+- LightGBM 0.566
+- Seasonal naive 0.700 (+23.8%)
+
+Why LightGBM falls behind: its newest sales are 28 days old, while the others see yesterday. PatchTST leads it by 6.4% in week 1 but only 1.2% in week 4.
+
+Coverage on test is not yet honest: Chronos-3 with covariates 96.7% (too wide), Chronos-2 with covariates 85.6% (too narrow). Step 9 corrects this.
+
+Limits: one test month, and possible overlap between M5 and Chronos' pretraining data.
