@@ -153,3 +153,15 @@ Main finding: ordering the 80th percentile instead of the median saves 25-28% fo
 Chronos-3 with covariates is also cheapest when the shortage-to-holding cost ratio is 1:1 or 9:1. It is the only model clearly cheaper than LightGBM (95% interval: 1.6% to 7.3%).
 
 Limits: the costs are assumed, no stock is carried over between days, and sales can be lower than true demand when a product ran out.
+
+## Dashboard
+app/dashboard.py is a Streamlit app with five pages. It only reads saved results and runs no models, so it loads quickly and always matches the numbers in this document.
+- Overview: which model to trust
+- Product explorer: what to expect for one product, with its 90% range
+- Model comparison: which gaps are real, and which model suits which kind of product
+- Calibration: whether the ranges can be trusted, before and after conformal calibration
+- Inventory what-if: sliders for the two costs, the best quantile to order, and an order list to download
+
+src/build_app_data.py saves the small file of history and prices that the online version needs, because data/processed is not on GitHub.
+
+Live link: (add after deploying)
