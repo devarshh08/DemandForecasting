@@ -36,15 +36,6 @@ On real retail data, which works best: gradient boosting, a transformer trained 
 
 ## How it works
 
-```mermaid
-flowchart LR
-    A[M5 data<br>1 store, 1,437 products] --> B[Split by time<br>train, validation,<br>calibration, test]
-    B --> C[Forecast<br>28 days x 11 quantiles]
-    C --> D[Conformal calibration<br>make the ranges honest]
-    D --> E[Newsvendor rule<br>choose the order]
-    E --> F[Cost in dollars<br>and dashboard]
-```
-
 - **Split by time:** train up to 28 Feb 2016, then three 28-day blocks for validation, calibration and test. The test block was opened once, after every model was final.
 - **Models:** seasonal naive; LightGBM (11 quantile models on lags, prices, SNAP days and events); PatchTST written in PyTorch (112 days of history, 16-day patches); Chronos-2 and Chronos-3, zero-shot, with and without covariates (price, SNAP days, events).
 - **Calibration:** each quantile is shifted by the amount it was off in the calibration block, separately for each kind of demand. It raised Chronos-2's coverage from 87.8% to 89.5%, and from 85.6% to 88.9% with covariates.
