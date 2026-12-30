@@ -8,3 +8,5 @@ jupyter
 ipykernel
 pytest
 fastparquet
+streamlit
+plotly
