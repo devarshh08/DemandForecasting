@@ -90,12 +90,6 @@ streamlit run app/dashboard.py
 
 The saved forecasts are in `results/`, so the dashboard works without running any model. Run the tests with `python -m pytest`.
 
-## What I'd do next
-
-- Give LightGBM a separate model for each forecast week, so week 1 can use last week's sales.
-- Test on several months, not one.
-- Carry leftover stock from one day to the next in the cost simulation.
-
 ## More detail
 
 [docs/documentation.md](docs/documentation.md) walks through every step and decision.
